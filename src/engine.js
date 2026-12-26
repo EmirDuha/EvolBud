@@ -3,6 +3,7 @@ const LINES = require('./lines');
 
 const HATCH_XP = 100;
 const EVOLVE_XP = 1500;
+const MEGA_XP = 10000; // second evolution
 const SWITCH_RATIO = 1.25; // a new language must lead by 25% to change the form
 const FOOD_LIMIT = 6000; // past this all food is halved, so recent code counts more
 const MAX_XP_PER_CHANGE = 10; // stops XP farming by pasting
@@ -32,7 +33,7 @@ function familyOf(languageId) {
 }
 
 function freshState() {
-  return { name: 'Bud', xp: 0, food: {}, form: 'egg' };
+  return { name: 'Bud', xp: 0, food: {}, form: 'egg', mega: false };
 }
 
 class Engine {
@@ -111,9 +112,12 @@ class Engine {
     const gained = Math.min(inserted, MAX_XP_PER_CHANGE);
     if (gained > 0) {
       const family = familyOf(languageId);
+      const before = this.level;
       this.state.xp += gained;
       this.state.food[family] = (this.state.food[family] || 0) + gained;
       this.digest();
+      // Eggs don't show a level. Hatching and evolving replace this with their own sound.
+      if (this.level > before && this.state.form !== 'egg') this.sound('level');
       this.grow();
     }
 
@@ -151,6 +155,13 @@ class Engine {
       this.feel('happy', 10000);
       this.sound('evolve');
       this.say('change', true);
+    }
+    // The second evolution stays, even if the language changes later
+    if (this.evolved && !s.mega && s.xp >= MEGA_XP) {
+      s.mega = true;
+      this.feel('happy', 12000);
+      this.sound('mega');
+      this.say('mega', true);
     }
   }
 
@@ -207,12 +218,12 @@ class Engine {
   }
 
   view() {
-    const { name, xp, form } = this.state;
+    const { name, xp, form, mega } = this.state;
     let from = 50 * (this.level - 1) ** 2;
     let to = 50 * this.level ** 2;
     if (form === 'egg') [from, to] = [0, HATCH_XP];
     return {
-      name, xp, form,
+      name, xp, form, mega,
       level: this.level,
       mood: this.mood,
       errors: this.errors,
@@ -223,4 +234,4 @@ class Engine {
   }
 }
 
-module.exports = { Engine, familyOf, HATCH_XP, EVOLVE_XP };
+module.exports = { Engine, familyOf, HATCH_XP, EVOLVE_XP, MEGA_XP };

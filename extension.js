@@ -40,8 +40,10 @@ function activate(context) {
   // The EvolDex is shared by all folders
   const discovered = () => {
     const dex = context.globalState.get(DEX_KEY, []);
-    if (!engine.evolved || dex.includes(engine.state.form)) return dex;
-    const next = [...dex, engine.state.form];
+    const { form, mega } = engine.state;
+    const missing = [form, mega && `${form}+`].filter((id) => id && !dex.includes(id));
+    if (!engine.evolved || !missing.length) return dex;
+    const next = [...dex, ...missing];
     context.globalState.update(DEX_KEY, next);
     return next;
   };
@@ -187,6 +189,7 @@ function html(webview, media) {
     <div id="grid"></div>
   </section>
   <script nonce="${nonce}" src="${uri('sound.js')}"></script>
+  <script nonce="${nonce}" src="${uri('art.js')}"></script>
   <script nonce="${nonce}" src="${uri('pet.js')}"></script>
 </body>
 </html>`;

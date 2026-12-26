@@ -2,7 +2,7 @@
   "name": "evolbud",
   "displayName": "EvolBud",
   "description": "A grumpy pet that feeds on your code and evolves with the language you use.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "emirduha",
   "private": true,
   "engines": { "vscode": "^1.85.0" },

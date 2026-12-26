@@ -104,9 +104,10 @@ canvas { image-rendering: pixelated; }
   #bar { grid-area: bar; }
   #foot { grid-area: dex; }
   #info, #bar, #foot { width: 100%; }
-  #canvas { width: 96px; height: 96px; }
+  #canvas, #canvas.mega { width: 96px; height: 96px; }
 }
 @media (max-height: 190px) and (max-width: 220px) {
   #speech { font-size: 0.8em; }
   #canvas { width: 72px; height: 72px; }
+  #canvas.mega { width: 64px; height: 64px; }
 }

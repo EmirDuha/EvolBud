@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { Engine, familyOf, HATCH_XP, EVOLVE_XP } = require('../src/engine');
+const { Engine, familyOf, HATCH_XP, EVOLVE_XP, MEGA_XP } = require('../src/engine');
 
 function setup(saved, hour = 14) {
   const clock = { t: 1e9 };
@@ -95,7 +95,7 @@ test('complains at night, stays silent in quiet mode', () => {
 test('reset turns it back into an egg', () => {
   const { engine } = setup({ xp: 2000, form: 'iron', food: { iron: 2000 } });
   engine.reset();
-  assert.deepEqual(engine.state, { name: 'Bud', xp: 0, food: {}, form: 'egg' });
+  assert.deepEqual(engine.state, { name: 'Bud', xp: 0, food: {}, form: 'egg', mega: false });
   feed(engine, 'c', 1);
   assert.deepEqual(engine.state.food, { iron: 1 });
 });
@@ -125,6 +125,39 @@ test('important moments make a sound, and ids survive a reset', () => {
   assert.equal(engine.view().cue, null);
   engine.petted();
   assert.ok(engine.view().cue.id > id);
+});
+
+test('second evolution comes at 10000 XP and survives a language change', () => {
+  const { engine } = setup();
+  feed(engine, 'c', MEGA_XP - 1);
+  assert.equal(engine.view().mega, false);
+  feed(engine, 'c', 1);
+  assert.equal(engine.view().mega, true);
+  assert.equal(engine.view().cue.kind, 'mega');
+  feed(engine, 'python', 9000);
+  assert.deepEqual([engine.state.form, engine.state.mega], ['moss', true]);
+});
+
+test('saves from before the second evolution still work', () => {
+  const { engine } = setup({ xp: 12000, form: 'iron', food: { iron: 5000 } });
+  assert.equal(engine.view().mega, false);
+  feed(engine, 'c', 1);
+  assert.equal(engine.view().mega, true);
+});
+
+test('leveling up makes a sound, but not inside the egg', () => {
+  const { engine } = setup();
+  feed(engine, 'c', 60);
+  assert.equal(engine.view().cue, null);
+  feed(engine, 'c', 139);
+  assert.equal(engine.view().cue.kind, 'hatch');
+  const { level } = engine;
+  feed(engine, 'c', 1);
+  assert.equal(engine.level, level + 1);
+  assert.equal(engine.view().cue.kind, 'level');
+  const { id } = engine.view().cue;
+  feed(engine, 'c', 50);
+  assert.equal(engine.view().cue.id, id);
 });
 
 test('unknown languages go to shadow', () => {

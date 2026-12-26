@@ -3,6 +3,11 @@ module.exports = {
   egg: ['...', '*tap tap*', '(something grumbled in there)'],
   hatch: ["I'm out. So this is it? Fine.", 'Who woke me up?'],
   evolve: ['I evolved. Not because of you. Despite you.', 'Look what I became. Your code did this.'],
+  mega: [
+    'Behold my final form. Try to look impressed.',
+    'Ten thousand characters. Were any of them good?',
+    "I'm magnificent now. You're welcome."
+  ],
   change: ['New language? Fine. New me.', 'You switched sides. So did I.', 'I was just getting used to the old body.'],
   commit: [
     'A commit! Let me guess: "fix stuff".',
@@ -74,4 +79,4 @@ module.exports = {
     'Update available. Not now. Not ever.'
   ],
   shadow: ["I don't know this language, but it tastes okay.", 'Dark theme? Nice.', "I'm watching you."]
-};  
+};
