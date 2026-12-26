@@ -4,6 +4,7 @@ const LINES = require('./lines');
 const HATCH_XP = 100;
 const EVOLVE_XP = 1500;
 const MEGA_XP = 10000; // second evolution
+const LEVEL_XP = 20; // lower means faster levels; level n is reached at LEVEL_XP * (n - 1)^2
 const SWITCH_RATIO = 1.25; // a new language must lead by 25% to change the form
 const FOOD_LIMIT = 6000; // past this all food is halved, so recent code counts more
 const MAX_XP_PER_CHANGE = 10; // stops XP farming by pasting
@@ -32,8 +33,20 @@ function familyOf(languageId) {
   return 'shadow';
 }
 
+// First and second evolution. media/pet.js lists the same names for the EvolDex.
+const NAMES = {
+  iron: ['Iron', 'Titan'],
+  coffee: ['Coffee', 'Executive'],
+  charge: ['Charge', 'Fold'],
+  spark: ['Spark', 'Inferno'],
+  moss: ['Moss', 'Grove'],
+  theorem: ['Theorem', 'Paradox'],
+  shadow: ['Shadow', 'Eclipse']
+};
+const DEFAULT_NAME = 'Bud'; // also means "not renamed by the user"
+
 function freshState() {
-  return { name: 'Bud', xp: 0, food: {}, form: 'egg', mega: false };
+  return { name: DEFAULT_NAME, xp: 0, food: {}, form: 'egg', mega: false };
 }
 
 class Engine {
@@ -66,11 +79,31 @@ class Engine {
   }
 
   get level() {
-    return Math.floor(Math.sqrt(this.state.xp / 50)) + 1;
+    return Math.floor(Math.sqrt(this.state.xp / LEVEL_XP)) + 1;
   }
 
   get evolved() {
     return this.state.form !== 'egg' && this.state.form !== 'baby';
+  }
+
+  get formName() {
+    const { form, mega } = this.state;
+    return NAMES[form] ? NAMES[form][mega ? 1 : 0] : DEFAULT_NAME;
+  }
+
+  // Which block of src/lines.js this form speaks from
+  get ownLines() {
+    const blocks = [this.formName.toLowerCase(), this.state.form];
+    return blocks.find((name) => LINES[name] && LINES[name].length) || 'idle';
+  }
+
+  get renamed() {
+    return this.state.name !== DEFAULT_NAME;
+  }
+
+  // An empty name goes back to following the form
+  rename(name) {
+    this.state.name = name.trim().slice(0, 20) || DEFAULT_NAME;
   }
 
   get mood() {
@@ -84,7 +117,9 @@ class Engine {
     const t = this.now();
     if (this.muted && kind !== 'pet') return false;
     if (!important && t - this.lastTalk < TALK_COOLDOWN) return false;
-    const list = LINES[this.state.form === 'egg' ? 'egg' : kind];
+    let list = LINES[this.state.form === 'egg' ? 'egg' : kind];
+    if (kind === 'mega') list = LINES.mega[this.formName.toLowerCase()] || [];
+    if (!list.length) return false;
     let text = list[Math.floor(this.random() * list.length)];
     if (this.speech && text === this.speech.text) text = list[(list.indexOf(text) + 1) % list.length];
     this.speech = { id: ++this.speechId, text };
@@ -213,17 +248,19 @@ class Engine {
       if (this.say('nag')) this.lastNag = t;
     } else if (t - this.lastTalk > IDLE_TALK_EVERY) {
       const special = this.evolved && this.random() < 0.5;
-      this.say(special ? this.state.form : 'idle');
+      this.say(special ? this.ownLines : 'idle');
     }
   }
 
   view() {
-    const { name, xp, form, mega } = this.state;
-    let from = 50 * (this.level - 1) ** 2;
-    let to = 50 * this.level ** 2;
+    const { xp, form, mega } = this.state;
+    const name = this.renamed ? this.state.name : this.formName;
+    let from = LEVEL_XP * (this.level - 1) ** 2;
+    let to = LEVEL_XP * this.level ** 2;
     if (form === 'egg') [from, to] = [0, HATCH_XP];
     return {
       name, xp, form, mega,
+      formName: this.formName,
       level: this.level,
       mood: this.mood,
       errors: this.errors,

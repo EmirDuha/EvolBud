@@ -42,15 +42,49 @@
     }
   }
 
+  let grid = 24; // pixels per side of the current form
+  function fit() {
+    grid = EvolArt.size(pet);
+    canvas.classList.toggle('mega', grid === 32);
+    resize();
+  }
+
   function draw() {
-    if (!pet) return;
-    const size = EvolArt.size(pet);
-    if (canvas.width !== size) {
-      canvas.width = canvas.height = size;
-      canvas.classList.toggle('mega', pet.mega);
-      resize();
+    if (!pet || scene) return;
+    if (canvas.width !== EvolArt.size(pet)) {
+      canvas.width = canvas.height = EvolArt.size(pet);
+      fit();
     }
     EvolArt.draw(ctx, pet, frame, idle);
+  }
+
+  // The evolution scene. Sound and speech wait until the new form is revealed.
+  const SCENE_MS = 2900;
+  let scene = null; // { from, start, revealed }
+  function evolve(from) {
+    scene = { from, start: performance.now(), revealed: false };
+    idle = null;
+    canvas.width = canvas.height = 96;
+    if (pet.sound) EvolSound.play({ cue: 'rise', volume: pet.volume });
+    requestAnimationFrame(step);
+  }
+
+  function step(now) {
+    const t = Math.min(1, Math.max(0, (now - scene.start) / SCENE_MS));
+    if (t >= EvolArt.REVEAL && !scene.revealed) {
+      scene.revealed = true;
+      fit();
+      react();
+    }
+    if (t === 1 || pet.form === 'egg') {
+      scene = null;
+      draw();
+      return;
+    }
+    // A white glow would vanish on a light theme, so use the new form's own color there
+    const light = document.body.classList.contains('vscode-light');
+    EvolArt.evolve(ctx, scene.from, pet, t, light ? EvolArt.COLORS[pet.form][0] : '#ffffff');
+    requestAnimationFrame(step);
   }
 
   let dexShown = '';
@@ -94,11 +128,10 @@
     EvolSound.play({ cue: newCue && cue.kind, text: newSpeech && speech.text, form, volume });
   }
 
-  window.addEventListener('message', ({ data }) => {
-    pet = data;
+  // Everything that has to wait for the reveal when an evolution is playing
+  function react() {
     $('name').textContent = pet.name;
-    $('level').textContent = pet.form === 'egg' ? 'egg' : `level ${pet.level}`;
-    $('fill').style.width = `${pet.progress * 100}%`;
+    $('name').title = pet.formName;
     if (pet.speech && pet.speech.id !== spokenId) {
       spokenId = pet.speech.id;
       $('speech').textContent = pet.speech.text;
@@ -107,6 +140,16 @@
       hideTimer = setTimeout(() => $('speech').classList.remove('on'), 7000);
     }
     listen(pet);
+  }
+
+  window.addEventListener('message', ({ data }) => {
+    const before = pet;
+    pet = data;
+    const changed = before && pet.form !== 'egg' && (before.form !== pet.form || before.mega !== pet.mega);
+    $('level').textContent = pet.form === 'egg' ? 'egg' : `level ${pet.level}`;
+    $('fill').style.width = `${pet.progress * 100}%`;
+    if (changed && !scene && !still.matches) evolve({ form: before.form, mega: before.mega });
+    if (!scene || scene.revealed) react();
     fillDex(pet.dex);
     if (pet.openDex) showDex(true);
     draw();
@@ -115,7 +158,6 @@
   // Biggest whole-pixel size that fits, leaving room for a three-line speech bubble
   function resize() {
     const free = Math.min(innerWidth - 24, innerHeight - 150);
-    const grid = canvas.width;
     const size = Math.max(48, Math.min(256, Math.floor(free / grid) * grid));
     document.documentElement.style.setProperty('--size', `${size}px`);
   }

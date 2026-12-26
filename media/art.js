@@ -385,5 +385,54 @@ window.EvolArt = (() => {
     return canvas;
   }
 
-  return { draw, size, portrait, IDLES };
+  // A form on its own small canvas, tinted towards the glow color
+  function stamp(look, glow, amount) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size(look);
+    draw(canvas.getContext('2d'), { ...look, mood: 'calm', progress: 1 }, 1);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = amount;
+    px(glow, [[0, 0, 32, 32]]);
+    return canvas;
+  }
+
+  // The evolution scene. t goes from 0 to 1. It uses a 96x96 canvas, because both
+  // the 24 and 32 pixel forms scale up to it cleanly.
+  const REVEAL = 0.7;
+  function evolve(target, from, to, t, glow) {
+    const center = 52;
+    const sparks = (count, radius, color, dot) => {
+      const points = Array.from({ length: count }, (_, i) => {
+        const angle = i / count * Math.PI * 2 + (i % 2) * 0.2;
+        const r = radius * (i % 2 ? 1 : 0.75);
+        return [48 + Math.cos(angle) * r - dot / 2, center + Math.sin(angle) * r - dot / 2].map((v) => Math.round(v / 4) * 4);
+      });
+      target.fillStyle = color;
+      for (const [x, y] of points) target.fillRect(x, y, dot, dot);
+    };
+
+    target.clearRect(0, 0, 96, 96);
+    target.imageSmoothingEnabled = false;
+    let picture;
+    if (t < 0.25) {
+      // It starts to glow
+      picture = stamp(from, glow, t / 0.25);
+    } else if (t < REVEAL) {
+      // Old and new shapes swap faster and faster while light gathers
+      const u = (t - 0.25) / (REVEAL - 0.25);
+      sparks(12, 60 * (1 - (u * 3) % 1), GOLD, 4);
+      picture = stamp(Math.floor(u * u * 13) % 2 ? to : from, glow, 1);
+    } else {
+      // Burst, and the new form fades in
+      const v = (t - REVEAL) / (1 - REVEAL);
+      if (v < 0.8) {
+        sparks(16, 12 + v * 60, GOLD, v < 0.4 ? 8 : 4);
+        sparks(10, 4 + v * 50, COLORS[to.form][3], 4);
+      }
+      picture = stamp(to, glow, Math.max(0, 1 - v * 1.6));
+    }
+    target.drawImage(picture, 0, 0, 96, 96);
+  }
+
+  return { draw, size, portrait, evolve, IDLES, REVEAL, COLORS };
 })();

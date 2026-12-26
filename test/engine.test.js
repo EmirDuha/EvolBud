@@ -149,7 +149,7 @@ test('leveling up makes a sound, but not inside the egg', () => {
   const { engine } = setup();
   feed(engine, 'c', 60);
   assert.equal(engine.view().cue, null);
-  feed(engine, 'c', 139);
+  feed(engine, 'c', 119);
   assert.equal(engine.view().cue.kind, 'hatch');
   const { level } = engine;
   feed(engine, 'c', 1);
@@ -158,6 +158,57 @@ test('leveling up makes a sound, but not inside the egg', () => {
   const { id } = engine.view().cue;
   feed(engine, 'c', 50);
   assert.equal(engine.view().cue.id, id);
+});
+
+test('name follows the form until the user picks one', () => {
+  const { engine } = setup();
+  assert.equal(engine.view().name, 'Bud');
+  feed(engine, 'python', EVOLVE_XP);
+  assert.equal(engine.view().name, 'Moss');
+  feed(engine, 'python', MEGA_XP - EVOLVE_XP);
+  assert.equal(engine.view().name, 'Grove');
+  engine.rename('  Groot ');
+  assert.equal(engine.view().name, 'Groot');
+  assert.equal(engine.view().formName, 'Grove');
+  engine.rename('');
+  assert.equal(engine.view().name, 'Grove');
+});
+
+test('EvolDex uses the same names as the engine', () => {
+  const pet = require('fs').readFileSync(require.resolve('../media/pet.js'), 'utf8');
+  for (const form of ['iron', 'coffee', 'charge', 'spark', 'moss', 'theorem', 'shadow']) {
+    const names = [false, true].map((mega) => new Engine({ form, mega }).view().name);
+    assert.ok(pet.includes(`${form}: ['${names.join("', '")}'`), form);
+  }
+});
+
+test('each second evolution has its own line for the big moment', () => {
+  const lines = require('../src/lines');
+  const foods = { titan: 'c', executive: 'java', fold: 'dart', inferno: 'javascript', grove: 'python', paradox: 'matlab', eclipse: 'sql' };
+  for (const [name, language] of Object.entries(foods)) {
+    const { engine } = setup();
+    feed(engine, language, MEGA_XP);
+    assert.equal(engine.formName.toLowerCase(), name);
+    assert.ok(lines.mega[name].includes(engine.speech.text), name);
+    assert.ok(lines[name].length > 0, name);
+  }
+});
+
+test('every evolution has a block, and an empty one falls back', () => {
+  const lines = require('../src/lines');
+  const { engine } = setup({ form: 'iron', mega: true });
+  const original = lines.titan;
+  lines.titan = [];
+  assert.equal(engine.ownLines, 'iron');
+  lines.titan = ['I am steel.'];
+  assert.equal(engine.ownLines, 'titan');
+  lines.titan = original;
+  for (const form of ['iron', 'coffee', 'charge', 'spark', 'moss', 'theorem', 'shadow']) {
+    for (const mega of [false, true]) {
+      const { engine: e } = setup({ form, mega });
+      assert.ok(Array.isArray(lines[e.formName.toLowerCase()]), e.formName);
+    }
+  }
 });
 
 test('unknown languages go to shadow', () => {

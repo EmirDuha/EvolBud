@@ -134,16 +134,20 @@ function activate(context) {
       refresh();
     }),
     vscode.commands.registerCommand('evolbud.rename', async () => {
-      const name = await vscode.window.showInputBox({ prompt: 'What should the new name be?', value: engine.state.name });
-      if (!name || !name.trim()) return;
-      engine.state.name = name.trim().slice(0, 20);
+      const name = await vscode.window.showInputBox({
+        prompt: 'What should the new name be? Leave it empty to use the form name.',
+        placeHolder: engine.formName,
+        value: engine.renamed ? engine.state.name : ''
+      });
+      if (name === undefined) return;
+      engine.rename(name);
       dirty = true;
       save();
       refresh();
     }),
     vscode.commands.registerCommand('evolbud.reset', async () => {
       const ok = await vscode.window.showWarningMessage(
-        `${engine.state.name} will turn back into an egg and lose all XP.`, { modal: true }, 'Back to Egg');
+        `${engine.view().name} will turn back into an egg and lose all XP.`, { modal: true }, 'Back to Egg');
       if (ok !== 'Back to Egg') return;
       engine.reset();
       dirty = true;
