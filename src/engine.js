@@ -1,0 +1,226 @@
+// EvolBud's brain. It knows nothing about VS Code, so it can be tested on its own.
+const LINES = require('./lines');
+
+const HATCH_XP = 100;
+const EVOLVE_XP = 1500;
+const SWITCH_RATIO = 1.25; // a new language must lead by 25% to change the form
+const FOOD_LIMIT = 6000; // past this all food is halved, so recent code counts more
+const MAX_XP_PER_CHANGE = 10; // stops XP farming by pasting
+const PANIC_ERRORS = 5;
+const MOURN_LINES = 50;
+const MINUTE = 60 * 1000;
+const SLEEP_AFTER = 5 * MINUTE;
+const TALK_COOLDOWN = 20 * 1000;
+const NIGHT_COOLDOWN = 30 * MINUTE;
+const IDLE_TALK_EVERY = 4 * MINUTE;
+const NAG_AFTER = 60 * MINUTE;
+
+const FAMILIES = {
+  iron: ['c', 'cpp', 'rust', 'go', 'zig'],
+  coffee: ['java', 'csharp', 'vb', 'scala', 'groovy'],
+  charge: ['kotlin', 'swift', 'dart'],
+  spark: ['javascript', 'typescript', 'javascriptreact', 'typescriptreact', 'html', 'css', 'scss', 'vue', 'svelte'],
+  moss: ['python', 'jupyter', 'ruby'],
+  theorem: ['matlab', 'octave', 'scilab', 'r', 'julia', 'wolfram', 'mathematica', 'maple', 'sas', 'stata', 'latex', 'tex', 'lean', 'lean4', 'coq']
+};
+
+function familyOf(languageId) {
+  for (const [family, ids] of Object.entries(FAMILIES)) {
+    if (ids.includes(languageId)) return family;
+  }
+  return 'shadow';
+}
+
+function freshState() {
+  return { name: 'Bud', xp: 0, food: {}, form: 'egg' };
+}
+
+class Engine {
+  constructor(saved, { now = Date.now, random = Math.random, hour = () => new Date().getHours() } = {}) {
+    this.now = now;
+    this.random = random;
+    this.hour = hour;
+    this.muted = false;
+    this.speechId = 0;
+    this.cueId = 0;
+    this.errors = 0;
+    this.dirtySince = null; // when uncommitted changes first showed up
+    this.lastNag = -Infinity;
+    this.load({ ...freshState(), ...saved });
+  }
+
+  load(state) {
+    this.state = state;
+    this.lastTyped = this.now();
+    this.lastTalk = -Infinity;
+    this.lastNight = -Infinity;
+    this.asleep = false;
+    this.flash = null; // temporary mood: { mood, until }
+    this.speech = null; // { id, text }
+    this.cue = null; // { id, kind }, a sound effect
+  }
+
+  reset() {
+    this.load(freshState());
+  }
+
+  get level() {
+    return Math.floor(Math.sqrt(this.state.xp / 50)) + 1;
+  }
+
+  get evolved() {
+    return this.state.form !== 'egg' && this.state.form !== 'baby';
+  }
+
+  get mood() {
+    if (this.flash && this.now() < this.flash.until) return this.flash.mood;
+    if (this.asleep) return 'sleepy';
+    if (this.errors >= PANIC_ERRORS) return 'panic';
+    return 'calm';
+  }
+
+  say(kind, important = false) {
+    const t = this.now();
+    if (this.muted && kind !== 'pet') return false;
+    if (!important && t - this.lastTalk < TALK_COOLDOWN) return false;
+    const list = LINES[this.state.form === 'egg' ? 'egg' : kind];
+    let text = list[Math.floor(this.random() * list.length)];
+    if (this.speech && text === this.speech.text) text = list[(list.indexOf(text) + 1) % list.length];
+    this.speech = { id: ++this.speechId, text };
+    this.lastTalk = t;
+    return true;
+  }
+
+  sound(kind) {
+    this.cue = { id: ++this.cueId, kind };
+  }
+
+  feel(mood, ms) {
+    this.flash = { mood, until: this.now() + ms };
+  }
+
+  // inserted: characters added, removedLines: net lines removed
+  typed(languageId, inserted, removedLines) {
+    const t = this.now();
+    this.lastTyped = t;
+    if (this.asleep) {
+      this.asleep = false;
+      this.say('wake', true);
+    }
+
+    const gained = Math.min(inserted, MAX_XP_PER_CHANGE);
+    if (gained > 0) {
+      const family = familyOf(languageId);
+      this.state.xp += gained;
+      this.state.food[family] = (this.state.food[family] || 0) + gained;
+      this.digest();
+      this.grow();
+    }
+
+    if (removedLines >= MOURN_LINES) {
+      this.feel('sad', 12000);
+      this.say('mourn', true);
+    } else if (this.hour() < 5 && t - this.lastNight > NIGHT_COOLDOWN) {
+      this.lastNight = t;
+      this.say('night');
+    }
+  }
+
+  digest() {
+    const { food } = this.state;
+    const total = Object.values(food).reduce((a, b) => a + b, 0);
+    if (total <= FOOD_LIMIT) return;
+    for (const family of Object.keys(food)) food[family] /= 2;
+  }
+
+  grow() {
+    const s = this.state;
+    const [top, amount] = Object.entries(s.food).sort((a, b) => b[1] - a[1])[0];
+    if (s.form === 'egg' && s.xp >= HATCH_XP) {
+      s.form = 'baby';
+      this.feel('happy', 8000);
+      this.sound('hatch');
+      this.say('hatch', true);
+    } else if (s.form === 'baby' && s.xp >= EVOLVE_XP) {
+      s.form = top;
+      this.feel('happy', 10000);
+      this.sound('evolve');
+      this.say('evolve', true);
+    } else if (this.evolved && top !== s.form && amount >= (s.food[s.form] || 0) * SWITCH_RATIO) {
+      s.form = top;
+      this.feel('happy', 10000);
+      this.sound('evolve');
+      this.say('change', true);
+    }
+  }
+
+  errorsChanged(count) {
+    const before = this.errors;
+    this.errors = count;
+    if (before < PANIC_ERRORS && count >= PANIC_ERRORS) {
+      this.sound('panic');
+      this.say('panic');
+    } else if (before > 0 && count === 0) {
+      this.feel('happy', 6000);
+      this.say('fixed');
+    }
+  }
+
+  committed() {
+    this.dirtySince = null;
+    this.feel('happy', 8000);
+    this.sound('commit');
+    this.say('commit', true);
+  }
+
+  // dirty: is there anything uncommitted in the repo?
+  gitChanged(dirty) {
+    if (!dirty) this.dirtySince = null;
+    else if (this.dirtySince === null) this.dirtySince = this.now();
+  }
+
+  petted() {
+    this.asleep = false;
+    this.lastTyped = this.now();
+    this.feel('happy', 4000);
+    this.sound('pet');
+    this.say('pet', true);
+  }
+
+  // Called at regular intervals: falling asleep and grumbling
+  tick() {
+    const t = this.now();
+    if (!this.asleep && t - this.lastTyped > SLEEP_AFTER) {
+      this.asleep = true;
+      this.sound('sleep');
+      this.say('sleep');
+      return;
+    }
+    if (this.asleep || t - this.lastTyped >= MINUTE) return; // only talk to someone who is typing
+
+    if (this.dirtySince !== null && t - this.dirtySince > NAG_AFTER && t - this.lastNag > NAG_AFTER) {
+      if (this.say('nag')) this.lastNag = t;
+    } else if (t - this.lastTalk > IDLE_TALK_EVERY) {
+      const special = this.evolved && this.random() < 0.5;
+      this.say(special ? this.state.form : 'idle');
+    }
+  }
+
+  view() {
+    const { name, xp, form } = this.state;
+    let from = 50 * (this.level - 1) ** 2;
+    let to = 50 * this.level ** 2;
+    if (form === 'egg') [from, to] = [0, HATCH_XP];
+    return {
+      name, xp, form,
+      level: this.level,
+      mood: this.mood,
+      errors: this.errors,
+      progress: Math.min(1, (xp - from) / (to - from)),
+      speech: this.speech,
+      cue: this.cue
+    };
+  }
+}
+
+module.exports = { Engine, familyOf, HATCH_XP, EVOLVE_XP };

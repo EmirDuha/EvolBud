@@ -1,0 +1,50 @@
+{
+  "name": "evolbud",
+  "displayName": "EvolBud",
+  "description": "A grumpy pet that feeds on your code and evolves with the language you use.",
+  "version": "0.3.0",
+  "publisher": "emirduha",
+  "private": true,
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "keywords": ["pet", "fun", "pixel art", "tamagotchi"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "views": {
+      "explorer": [
+        { "type": "webview", "id": "evolbud.view", "name": "EvolBud", "icon": "media/icon.svg" }
+      ]
+    },
+    "commands": [
+      { "command": "evolbud.pet", "title": "Pet", "category": "EvolBud" },
+      { "command": "evolbud.dex", "title": "Open EvolDex", "category": "EvolBud" },
+      { "command": "evolbud.toggleSound", "title": "Toggle Sound", "category": "EvolBud" },
+      { "command": "evolbud.rename", "title": "Rename", "category": "EvolBud" },
+      { "command": "evolbud.reset", "title": "Back to Egg", "category": "EvolBud" }
+    ],
+    "configuration": {
+      "title": "EvolBud",
+      "properties": {
+        "evolbud.sound": {
+          "type": "boolean",
+          "default": false,
+          "description": "Play 8-bit sounds when EvolBud talks or reacts."
+        },
+        "evolbud.volume": {
+          "type": "number",
+          "default": 40,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Sound volume, from 0 to 100."
+        },
+        "evolbud.quiet": {
+          "type": "boolean",
+          "default": false,
+          "description": "When on, EvolBud stops talking on its own. Its mood still changes."
+        }
+      }
+    }
+  },
+  "scripts": { "test": "node --test" }
+}

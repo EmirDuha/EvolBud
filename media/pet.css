@@ -1,0 +1,112 @@
+[hidden] { display: none !important; }
+
+body {
+  box-sizing: border-box;
+  min-height: 100vh;
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+/* Sits at the bottom of the view; pet.js sizes the canvas to fill the rest */
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: calc(100vh - 16px); /* fixed, so a long bubble never moves the pet */
+}
+
+#speech {
+  box-sizing: border-box;
+  max-width: 240px;
+  margin: 0;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  text-align: center;
+  line-height: 1.35;
+  border-radius: 6px;
+  color: var(--vscode-editorHoverWidget-foreground);
+  background: var(--vscode-editorHoverWidget-background);
+  border: 1px solid var(--vscode-editorHoverWidget-border, transparent);
+  visibility: hidden;
+}
+#speech.on { visibility: visible; }
+
+#pet {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+#pet:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+
+#canvas {
+  display: block;
+  width: var(--size, 96px);
+  height: var(--size, 96px);
+}
+
+#info, #bar, #foot { width: min(100%, 180px); }
+#info, #foot { display: flex; justify-content: space-between; gap: 8px; }
+#name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#level { color: var(--vscode-descriptionForeground); white-space: nowrap; }
+
+#bar { height: 4px; background: var(--vscode-editorWidget-border, #8884); }
+#fill { height: 100%; width: 0; background: var(--vscode-progressBar-background); }
+
+canvas { image-rendering: pixelated; }
+
+.link {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.link:hover { text-decoration: underline; }
+.link:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+
+#foot .link { padding: 0; }
+#sound { display: flex; align-items: center; color: var(--vscode-descriptionForeground); }
+#sound[aria-pressed="true"] { color: var(--vscode-textLink-foreground); }
+#sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
+
+#grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 10px 6px;
+  margin-top: 6px;
+}
+#grid div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#grid canvas { width: 72px; height: 72px; }
+#grid span { color: var(--vscode-descriptionForeground); }
+
+/* Compact layout for short, wide spaces, such as next to the terminal */
+@media (max-height: 190px), (max-height: 270px) and (min-aspect-ratio: 13/10) {
+  body { padding: 6px 8px; }
+  main {
+    display: grid;
+    height: calc(100vh - 12px);
+    grid-template: "pet speech" minmax(0, 1fr) "pet info" auto "pet bar" auto "pet dex" auto / auto minmax(0, 170px);
+    justify-content: start;
+    align-items: end;
+    gap: 3px 10px;
+  }
+  #pet { grid-area: pet; }
+  #speech { grid-area: speech; padding: 2px 7px; text-align: left; font-size: 0.86em; line-height: 1.25; }
+  #info { grid-area: info; }
+  #bar { grid-area: bar; }
+  #foot { grid-area: dex; }
+  #info, #bar, #foot { width: 100%; }
+  #canvas { width: 96px; height: 96px; }
+}
+@media (max-height: 190px) and (max-width: 220px) {
+  #speech { font-size: 0.8em; }
+  #canvas { width: 72px; height: 72px; }
+}

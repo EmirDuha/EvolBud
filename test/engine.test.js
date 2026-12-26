@@ -1,0 +1,132 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { Engine, familyOf, HATCH_XP, EVOLVE_XP } = require('../src/engine');
+
+function setup(saved, hour = 14) {
+  const clock = { t: 1e9 };
+  const engine = new Engine(saved, { now: () => clock.t, random: () => 0, hour: () => hour });
+  return { clock, engine };
+}
+
+const feed = (engine, lang, xp) => { for (let i = 0; i < xp; i++) engine.typed(lang, 1, 0); };
+
+test('the egg hatches, then evolves by the language it ate most', () => {
+  const { engine } = setup();
+  feed(engine, 'c', HATCH_XP - 1);
+  assert.equal(engine.state.form, 'egg');
+  feed(engine, 'c', 1);
+  assert.equal(engine.state.form, 'baby');
+  feed(engine, 'python', EVOLVE_XP - HATCH_XP);
+  assert.equal(engine.state.form, 'moss');
+});
+
+test('form changes only when a new language leads by 25%', () => {
+  const { engine } = setup({ xp: 2000, form: 'iron', food: { iron: 2000 } });
+  feed(engine, 'python', 2499);
+  assert.equal(engine.state.form, 'iron');
+  feed(engine, 'python', 1);
+  assert.equal(engine.state.form, 'moss');
+  feed(engine, 'c', 600);
+  assert.equal(engine.state.form, 'moss');
+});
+
+test('old food fades, so a huge old project can still switch', () => {
+  const { engine } = setup({ xp: 1400, form: 'baby' });
+  feed(engine, 'javascript', 50000);
+  assert.equal(engine.state.form, 'spark');
+  feed(engine, 'python', 8000);
+  assert.equal(engine.state.form, 'moss');
+});
+
+test('cheers on commit, nags after an hour of uncommitted work', () => {
+  const { engine, clock } = setup({ form: 'baby' });
+  engine.gitChanged(true);
+  clock.t += 61 * 60 * 1000;
+  engine.typed('c', 1, 0);
+  engine.tick();
+  const nag = engine.speech.text;
+  assert.ok(require('../src/lines').nag.includes(nag));
+  engine.committed();
+  assert.equal(engine.mood, 'happy');
+  assert.equal(engine.dirtySince, null);
+});
+
+test('a big paste gives at most 10 XP', () => {
+  const { engine } = setup();
+  engine.typed('c', 100000, 0);
+  assert.equal(engine.state.xp, 10);
+});
+
+test('panics on errors, cheers up when they are gone', () => {
+  const { engine, clock } = setup({ form: 'baby' });
+  engine.errorsChanged(5);
+  assert.equal(engine.mood, 'panic');
+  engine.errorsChanged(0);
+  assert.equal(engine.mood, 'happy');
+  clock.t += 7000;
+  assert.equal(engine.mood, 'calm');
+});
+
+test('gets sad when many lines are deleted', () => {
+  const { engine } = setup({ form: 'baby' });
+  engine.typed('c', 0, 50);
+  assert.equal(engine.mood, 'sad');
+});
+
+test('sleeps when idle, wakes up on typing', () => {
+  const { engine, clock } = setup({ form: 'baby' });
+  clock.t += 6 * 60 * 1000;
+  engine.tick();
+  assert.equal(engine.mood, 'sleepy');
+  engine.typed('c', 1, 0);
+  assert.equal(engine.mood, 'calm');
+});
+
+test('complains at night, stays silent in quiet mode', () => {
+  const night = setup({ form: 'baby' }, 3).engine;
+  night.typed('c', 1, 0);
+  assert.ok(night.speech);
+  const quiet = setup({ form: 'baby' }, 3).engine;
+  quiet.muted = true;
+  quiet.typed('c', 1, 0);
+  assert.equal(quiet.speech, null);
+});
+
+test('reset turns it back into an egg', () => {
+  const { engine } = setup({ xp: 2000, form: 'iron', food: { iron: 2000 } });
+  engine.reset();
+  assert.deepEqual(engine.state, { name: 'Bud', xp: 0, food: {}, form: 'egg' });
+  feed(engine, 'c', 1);
+  assert.deepEqual(engine.state.food, { iron: 1 });
+});
+
+test('math languages evolve into theorem', () => {
+  const { engine } = setup();
+  feed(engine, 'matlab', EVOLVE_XP);
+  assert.equal(engine.state.form, 'theorem');
+});
+
+test('enterprise and mobile languages go to separate forms', () => {
+  for (const id of ['java', 'csharp']) assert.equal(familyOf(id), 'coffee');
+  for (const id of ['kotlin', 'swift', 'dart']) assert.equal(familyOf(id), 'charge');
+  const { engine } = setup();
+  feed(engine, 'dart', EVOLVE_XP);
+  assert.equal(engine.state.form, 'charge');
+});
+
+test('important moments make a sound, and ids survive a reset', () => {
+  const { engine } = setup();
+  feed(engine, 'c', HATCH_XP);
+  assert.equal(engine.view().cue.kind, 'hatch');
+  engine.committed();
+  assert.equal(engine.view().cue.kind, 'commit');
+  const { id } = engine.view().cue;
+  engine.reset();
+  assert.equal(engine.view().cue, null);
+  engine.petted();
+  assert.ok(engine.view().cue.id > id);
+});
+
+test('unknown languages go to shadow', () => {
+  assert.equal(familyOf('brainfuck'), 'shadow');
+});

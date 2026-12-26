@@ -1,0 +1,58 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { watchGit } = require('../src/git');
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+async function setup() {
+  let changed;
+  const commits = {};
+  const repo = {
+    state: {
+      HEAD: { name: 'main', commit: 'a' }, workingTreeChanges: [], indexChanges: [],
+      onDidChange: (f) => { changed = f; return { dispose() {} }; }
+    },
+    getCommit: async (hash) => commits[hash]
+  };
+  const event = () => ({ dispose() {} });
+  const api = { repositories: [repo], onDidOpenRepository: event, onDidCloseRepository: event };
+  const vscode = { extensions: { getExtension: () => ({ activate: async () => ({ getAPI: () => api }) }) } };
+  const seen = { commits: 0, dirty: null };
+  watchGit(vscode, { onCommit: () => seen.commits++, onDirty: (d) => { seen.dirty = d; } });
+  await settle();
+  const move = async (hash, parent, { branch = 'main', date = new Date() } = {}) => {
+    commits[hash] = { parents: [parent], commitDate: date };
+    repo.state.HEAD = { name: branch, commit: hash };
+    changed();
+    await settle();
+  };
+  return { seen, move, repo, change: async () => { changed(); await settle(); } };
+}
+
+test('sees a new commit once', async () => {
+  const { seen, move, change } = await setup();
+  await move('b', 'a');
+  await change();
+  assert.equal(seen.commits, 1);
+});
+
+test('ignores branch switches, amends and old pulled commits', async () => {
+  const { seen, move } = await setup();
+  await move('b', 'a', { branch: 'dev' });
+  await move('c', 'a', { branch: 'dev' });
+  await move('d', 'c', { branch: 'dev', date: new Date(0) });
+  assert.equal(seen.commits, 0);
+});
+
+test('reports uncommitted changes', async () => {
+  const { seen, repo, change } = await setup();
+  assert.equal(seen.dirty, false);
+  repo.state.workingTreeChanges = [{}];
+  await change();
+  assert.equal(seen.dirty, true);
+});
+
+test('stays quiet when Git is missing', async () => {
+  watchGit({ extensions: { getExtension: () => undefined } }, {}).dispose();
+  await settle();
+});
