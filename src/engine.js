@@ -1,10 +1,7 @@
 // EvolBud's brain. It knows nothing about VS Code, so it can be tested on its own.
 const LINES = require('./lines');
+const CONFIG = require('./config');
 
-const HATCH_XP = 100;
-const EVOLVE_XP = 1500;
-const MEGA_XP = 10000; // second evolution
-const LEVEL_XP = 20; // lower means faster levels; level n is reached at LEVEL_XP * (n - 1)^2
 const SWITCH_RATIO = 1.25; // a new language must lead by 25% to change the form
 const FOOD_LIMIT = 6000; // past this all food is halved, so recent code counts more
 const MAX_XP_PER_CHANGE = 10; // stops XP farming by pasting
@@ -50,7 +47,8 @@ function freshState() {
 }
 
 class Engine {
-  constructor(saved, { now = Date.now, random = Math.random, hour = () => new Date().getHours() } = {}) {
+  constructor(saved, { now = Date.now, random = Math.random, hour = () => new Date().getHours(), config = CONFIG } = {}) {
+    this.config = config;
     this.now = now;
     this.random = random;
     this.hour = hour;
@@ -79,7 +77,12 @@ class Engine {
   }
 
   get level() {
-    return Math.floor(Math.sqrt(this.state.xp / LEVEL_XP)) + 1;
+    return Math.floor(Math.sqrt(this.state.xp / this.config.levelXp)) + 1;
+  }
+
+  // Total XP needed to reach a level
+  xpFor(level) {
+    return this.config.levelXp * (level - 1) ** 2;
   }
 
   get evolved() {
@@ -151,8 +154,7 @@ class Engine {
       this.state.xp += gained;
       this.state.food[family] = (this.state.food[family] || 0) + gained;
       this.digest();
-      // Eggs don't show a level. Hatching and evolving replace this with their own sound.
-      if (this.level > before && this.state.form !== 'egg') this.sound('level');
+      if (this.level > before) this.sound('level'); // growing replaces this with its own sound
       this.grow();
     }
 
@@ -172,32 +174,44 @@ class Engine {
     for (const family of Object.keys(food)) food[family] /= 2;
   }
 
+  // Moves on to the next stage once the level is high enough
   grow() {
-    const s = this.state;
-    const [top, amount] = Object.entries(s.food).sort((a, b) => b[1] - a[1])[0];
-    if (s.form === 'egg' && s.xp >= HATCH_XP) {
+    const { state: s, config } = this;
+    if (s.form === 'egg' && this.level >= config.hatch) {
       s.form = 'baby';
       this.feel('happy', 8000);
       this.sound('hatch');
       this.say('hatch', true);
-    } else if (s.form === 'baby' && s.xp >= EVOLVE_XP) {
-      s.form = top;
+    } else if (s.form === 'baby' && this.level >= config.evolve) {
+      s.form = this.favorite;
       this.feel('happy', 10000);
       this.sound('evolve');
       this.say('evolve', true);
-    } else if (this.evolved && top !== s.form && amount >= (s.food[s.form] || 0) * SWITCH_RATIO) {
-      s.form = top;
-      this.feel('happy', 10000);
-      this.sound('evolve');
-      this.say('change', true);
+    } else {
+      this.adapt();
     }
     // The second evolution stays, even if the language changes later
-    if (this.evolved && !s.mega && s.xp >= MEGA_XP) {
+    if (this.evolved && !s.mega && this.level >= config.evolveAgain) {
       s.mega = true;
       this.feel('happy', 12000);
       this.sound('mega');
       this.say('mega', true);
     }
+  }
+
+  get favorite() {
+    return Object.entries(this.state.food).sort((a, b) => b[1] - a[1])[0][0];
+  }
+
+  // Follows the project when it moves to another language
+  adapt() {
+    const { state: s, favorite } = this;
+    if (!this.evolved || favorite === s.form) return;
+    if (s.food[favorite] < (s.food[s.form] || 0) * SWITCH_RATIO) return;
+    s.form = favorite;
+    this.feel('happy', 10000);
+    this.sound('evolve');
+    this.say('change', true);
   }
 
   errorsChanged(count) {
@@ -255,13 +269,13 @@ class Engine {
   view() {
     const { xp, form, mega } = this.state;
     const name = this.renamed ? this.state.name : this.formName;
-    let from = LEVEL_XP * (this.level - 1) ** 2;
-    let to = LEVEL_XP * this.level ** 2;
-    if (form === 'egg') [from, to] = [0, HATCH_XP];
+    const from = this.xpFor(this.level);
+    const to = this.xpFor(this.level + 1);
     return {
       name, xp, form, mega,
       formName: this.formName,
       level: this.level,
+      cracks: this.level < this.config.crack ? 0 : this.level < this.config.hatch - 1 ? 1 : 2,
       mood: this.mood,
       errors: this.errors,
       progress: Math.min(1, (xp - from) / (to - from)),
@@ -271,4 +285,4 @@ class Engine {
   }
 }
 
-module.exports = { Engine, familyOf, HATCH_XP, EVOLVE_XP, MEGA_XP };
+module.exports = { Engine, familyOf };

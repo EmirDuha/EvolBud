@@ -146,7 +146,7 @@
     const before = pet;
     pet = data;
     const changed = before && pet.form !== 'egg' && (before.form !== pet.form || before.mega !== pet.mega);
-    $('level').textContent = pet.form === 'egg' ? 'egg' : `level ${pet.level}`;
+    $('level').textContent = `level ${pet.level}`;
     $('fill').style.width = `${pet.progress * 100}%`;
     if (changed && !scene && !still.matches) evolve({ form: before.form, mega: before.mega });
     if (!scene || scene.revealed) react();

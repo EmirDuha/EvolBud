@@ -304,13 +304,13 @@ window.EvolArt = (() => {
     px(color, [[x, y - z, 3, 1], [x + 1, y + 1 - z], [x, y + 2 - z, 3, 1]]);
   }
 
-  function egg(progress, c) {
-    // Wobbles as it gets close to hatching, and sometimes just because
-    if (progress > 0.5 || own >= 0) ctx.translate([0, 1, 0, -1][frame % 4], 0);
+  // cracks: 0 for none, 1 for a few, 2 when it is about to hatch
+  function egg(cracks, c) {
+    if (cracks === 2 || own >= 0) ctx.translate([0, 1, 0, -1][frame % 4], 0);
     blob(14.5, 6.5, 8, c);
     px(c[3], [[9, 12, 2, 2], [14, 15, 2, 2], [10, 18, 2, 1], [13, 9, 1, 1]]);
-    if (progress > 0.5) px(c[1], [[11, 7], [12, 8], [11, 9], [12, 10]]);
-    if (progress > 0.8) px(c[1], [[13, 11], [14, 12], [10, 10], [9, 11]]);
+    if (cracks > 0) px(c[1], [[11, 7], [12, 8], [11, 9], [12, 10]]);
+    if (cracks > 1) px(c[1], [[13, 11], [14, 12], [10, 10], [9, 11]]);
   }
 
   function creature({ form, mega, mood }, c, idle) {
@@ -357,7 +357,7 @@ window.EvolArt = (() => {
     if (asleep) snore(mega ? light : body, mega ? 25 : 20, mega ? -3 : 6);
   }
 
-  // pet: { form, mega, mood, progress }, idle: { kind, step } or null
+  // pet: { form, mega, mood, cracks }, idle: { kind, step } or null
   function draw(target, pet, atFrame, idle = null) {
     ctx = target;
     frame = atFrame;
@@ -366,7 +366,7 @@ window.EvolArt = (() => {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.save();
     if (pet.mega) ctx.translate(4, 8);
-    if (pet.form === 'egg') egg(pet.progress, c);
+    if (pet.form === 'egg') egg(pet.cracks, c);
     else creature(pet, c, pet.mood === 'calm' ? idle : null);
     ctx.restore();
   }
@@ -389,7 +389,7 @@ window.EvolArt = (() => {
   function stamp(look, glow, amount) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size(look);
-    draw(canvas.getContext('2d'), { ...look, mood: 'calm', progress: 1 }, 1);
+    draw(canvas.getContext('2d'), { ...look, mood: 'calm', cracks: 2 }, 1);
     ctx.globalCompositeOperation = 'source-atop';
     ctx.globalAlpha = amount;
     px(glow, [[0, 0, 32, 32]]);

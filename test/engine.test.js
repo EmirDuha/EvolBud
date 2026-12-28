@@ -1,10 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { Engine, familyOf, HATCH_XP, EVOLVE_XP, MEGA_XP } = require('../src/engine');
+const { Engine, familyOf } = require('../src/engine');
+
+// Fixed numbers, so changing src/config.js never breaks these tests
+const config = { crack: 2, hatch: 5, evolve: 15, evolveAgain: 30, levelXp: 20 };
+const xpFor = (level) => 20 * (level - 1) ** 2;
+const HATCH_XP = xpFor(5);
+const EVOLVE_XP = xpFor(15);
+const MEGA_XP = xpFor(30);
 
 function setup(saved, hour = 14) {
   const clock = { t: 1e9 };
-  const engine = new Engine(saved, { now: () => clock.t, random: () => 0, hour: () => hour });
+  const engine = new Engine(saved, { now: () => clock.t, random: () => 0, hour: () => hour, config });
   return { clock, engine };
 }
 
@@ -127,7 +134,7 @@ test('important moments make a sound, and ids survive a reset', () => {
   assert.ok(engine.view().cue.id > id);
 });
 
-test('second evolution comes at 10000 XP and survives a language change', () => {
+test('second evolution comes at level 30 and survives a language change', () => {
   const { engine } = setup();
   feed(engine, 'c', MEGA_XP - 1);
   assert.equal(engine.view().mega, false);
@@ -139,24 +146,34 @@ test('second evolution comes at 10000 XP and survives a language change', () => 
 });
 
 test('saves from before the second evolution still work', () => {
-  const { engine } = setup({ xp: 12000, form: 'iron', food: { iron: 5000 } });
+  const { engine } = setup({ xp: MEGA_XP + 50, form: 'iron', food: { iron: 5000 } });
   assert.equal(engine.view().mega, false);
   feed(engine, 'c', 1);
   assert.equal(engine.view().mega, true);
 });
 
-test('leveling up makes a sound, but not inside the egg', () => {
+test('stages follow the levels in the config', () => {
+  for (const custom of [config, { crack: 3, hatch: 4, evolve: 7, evolveAgain: 12, levelXp: 5 }]) {
+    const engine = new Engine(undefined, { config: custom });
+    const seen = {};
+    while (!engine.state.mega) {
+      engine.typed('python', 1, 0);
+      const { form, mega, cracks, level } = engine.view();
+      const stage = mega ? 'evolveAgain' : form === 'moss' ? 'evolve' : form === 'baby' ? 'hatch' : cracks ? 'crack' : 'start';
+      seen[stage] = seen[stage] || level;
+    }
+    const { levelXp, ...levels } = custom;
+    assert.deepEqual(seen, { start: 1, ...levels });
+  }
+});
+
+test('leveling up makes one sound', () => {
   const { engine } = setup();
-  feed(engine, 'c', 60);
-  assert.equal(engine.view().cue, null);
-  feed(engine, 'c', 119);
-  assert.equal(engine.view().cue.kind, 'hatch');
-  const { level } = engine;
-  feed(engine, 'c', 1);
-  assert.equal(engine.level, level + 1);
-  assert.equal(engine.view().cue.kind, 'level');
-  const { id } = engine.view().cue;
-  feed(engine, 'c', 50);
+  feed(engine, 'c', xpFor(3));
+  assert.equal(engine.level, 3);
+  const { id, kind } = engine.view().cue;
+  assert.equal(kind, 'level');
+  feed(engine, 'c', 10);
   assert.equal(engine.view().cue.id, id);
 });
 
