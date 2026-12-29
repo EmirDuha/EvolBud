@@ -228,6 +228,41 @@ test('every evolution has a block, and an empty one falls back', () => {
   }
 });
 
+test('evolved forms react in their own voice, Bud and the egg do not', () => {
+  const lines = require('../src/lines');
+  const react = {
+    commit: (e) => e.committed(),
+    panic: (e) => e.errorsChanged(5),
+    fixed: (e) => { e.errors = 1; e.errorsChanged(0); },
+    pet: (e) => e.petted(),
+    sleep: (e, clock) => { clock.t += 6 * 60 * 1000; e.tick(); }
+  };
+  const said = (saved, kind, random = 0) => {
+    const { engine, clock } = setup(saved);
+    engine.random = () => random;
+    react[kind](engine, clock);
+    return engine.speech.text;
+  };
+  for (const kind of Object.keys(react)) {
+    for (const form of ['iron', 'coffee', 'charge', 'spark', 'moss', 'theorem', 'shadow']) {
+      for (const mega of [false, true]) {
+        assert.ok(lines.reactions[form][kind].includes(said({ form, mega }, kind)), `${form} ${kind}`);
+        assert.ok(lines[kind].includes(said({ form, mega }, kind, 0.9)), 'shared lines still come up');
+      }
+    }
+    assert.ok(lines[kind].includes(said({ form: 'baby' }, kind)));
+    assert.ok(lines.egg.includes(said({ form: 'egg' }, kind)));
+  }
+});
+
+test('every line fits the speech bubble', () => {
+  const check = (value) => {
+    if (typeof value === 'string') assert.ok(value.length <= 60, value);
+    else Object.values(value).forEach(check);
+  };
+  check(require('../src/lines'));
+});
+
 test('unknown languages go to shadow', () => {
   assert.equal(familyOf('brainfuck'), 'shadow');
 });

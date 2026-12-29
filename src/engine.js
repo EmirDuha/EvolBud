@@ -13,6 +13,7 @@ const TALK_COOLDOWN = 20 * 1000;
 const NIGHT_COOLDOWN = 30 * MINUTE;
 const IDLE_TALK_EVERY = 4 * MINUTE;
 const NAG_AFTER = 60 * MINUTE;
+const OWN_LINES = 0.75; // how often an evolved form speaks in its own voice
 
 const FAMILIES = {
   iron: ['c', 'cpp', 'rust', 'go', 'zig'],
@@ -122,6 +123,8 @@ class Engine {
     if (!important && t - this.lastTalk < TALK_COOLDOWN) return false;
     let list = LINES[this.state.form === 'egg' ? 'egg' : kind];
     if (kind === 'mega') list = LINES.mega[this.formName.toLowerCase()] || [];
+    const own = this.evolved && (LINES.reactions[this.state.form] || {})[kind];
+    if (own && own.length && this.random() < OWN_LINES) list = own;
     if (!list.length) return false;
     let text = list[Math.floor(this.random() * list.length)];
     if (this.speech && text === this.speech.text) text = list[(list.indexOf(text) + 1) % list.length];
@@ -261,7 +264,7 @@ class Engine {
     if (this.dirtySince !== null && t - this.dirtySince > NAG_AFTER && t - this.lastNag > NAG_AFTER) {
       if (this.say('nag')) this.lastNag = t;
     } else if (t - this.lastTalk > IDLE_TALK_EVERY) {
-      const special = this.evolved && this.random() < 0.5;
+      const special = this.evolved && this.random() < OWN_LINES;
       this.say(special ? this.ownLines : 'idle');
     }
   }
