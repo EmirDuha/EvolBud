@@ -235,6 +235,16 @@ test('evolved forms react in their own voice, Bud and the egg do not', () => {
     panic: (e) => e.errorsChanged(5),
     fixed: (e) => { e.errors = 1; e.errorsChanged(0); },
     pet: (e) => e.petted(),
+    testPass: (e) => e.finished('test', true),
+    testFail: (e) => e.finished('test', false),
+    buildPass: (e) => e.finished('build', true),
+    buildFail: (e) => e.finished('build', false),
+    streak: (e) => { for (let i = 0; i < 3; i++) e.finished('test', false); },
+    relief: (e) => { for (let i = 0; i < 4; i++) e.finished('test', i === 3); },
+    mourn: (e) => e.typed('c', 0, 50),
+    night: (e) => { e.hour = () => 3; e.typed('c', 0, 0); },
+    wake: (e) => { e.asleep = true; e.typed('c', 0, 0); },
+    nag: (e, clock) => { e.gitChanged(true); clock.t += 61 * 60 * 1000; e.typed('c', 0, 0); e.tick(); },
     sleep: (e, clock) => { clock.t += 6 * 60 * 1000; e.tick(); }
   };
   const said = (saved, kind, random = 0) => {
@@ -252,6 +262,51 @@ test('evolved forms react in their own voice, Bud and the egg do not', () => {
     }
     assert.ok(lines[kind].includes(said({ form: 'baby' }, kind)));
     assert.ok(lines.egg.includes(said({ form: 'egg' }, kind)));
+  }
+});
+
+test('test and build results change the mood and wake it up', () => {
+  const { engine, clock } = setup({ form: 'baby' });
+  clock.t += 6 * 60 * 1000;
+  engine.tick();
+  engine.finished('test', false);
+  assert.deepEqual([engine.mood, engine.view().cue.kind], ['panic', 'fail']);
+  engine.finished('test', true);
+  assert.deepEqual([engine.mood, engine.view().cue.kind], ['happy', 'pass']);
+  clock.t += 7000;
+  assert.equal(engine.mood, 'calm');
+});
+
+test('counts failed runs in a row, tests and builds apart', () => {
+  const lines = require('../src/lines');
+  const { engine } = setup({ form: 'baby' });
+  const run = (kind, passed) => {
+    engine.finished(kind, passed);
+    return Object.keys(lines).find((key) => Array.isArray(lines[key]) && lines[key].includes(engine.speech.text));
+  };
+  const fails = (n) => Array.from({ length: n }, () => run('test', false));
+  assert.deepEqual(fails(2), ['testFail', 'testFail']);
+  assert.equal(run('build', true), 'buildPass'); // does not touch the test streak
+  assert.deepEqual(fails(4), ['streak', 'testFail', 'testFail', 'streak']);
+  assert.equal(run('test', true), 'relief');
+  assert.equal(run('test', true), 'testPass');
+  fails(2);
+  assert.equal(run('test', true), 'testPass');
+});
+
+test('a form that switches language speaks as the new form', () => {
+  const lines = require('../src/lines');
+  const { engine } = setup({ xp: 5000, form: 'iron', food: { iron: 1 } });
+  feed(engine, 'python', 2);
+  assert.equal(engine.state.form, 'moss');
+  assert.ok(lines.reactions.moss.change.includes(engine.speech.text));
+});
+
+test('every sound the engine asks for exists', () => {
+  const read = (file) => require('fs').readFileSync(require.resolve(file), 'utf8');
+  const cues = read('../media/sound.js').split('const CUES = {')[1];
+  for (const [, call] of read('../src/engine.js').matchAll(/this\.sound\((.+)\);/g)) {
+    for (const [, kind] of call.matchAll(/'(\w+)'/g)) assert.match(cues, new RegExp(`^    ${kind}: `, 'm'), kind);
   }
 });
 

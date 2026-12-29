@@ -13,6 +13,7 @@ const TALK_COOLDOWN = 20 * 1000;
 const NIGHT_COOLDOWN = 30 * MINUTE;
 const IDLE_TALK_EVERY = 4 * MINUTE;
 const NAG_AFTER = 60 * MINUTE;
+const STREAK = 3; // this many failed runs in a row get a special comment
 const OWN_LINES = 0.75; // how often an evolved form speaks in its own voice
 
 const FAMILIES = {
@@ -68,6 +69,7 @@ class Engine {
     this.lastTalk = -Infinity;
     this.lastNight = -Infinity;
     this.asleep = false;
+    this.fails = { test: 0, build: 0 }; // failed runs in a row
     this.flash = null; // temporary mood: { mood, until }
     this.speech = null; // { id, text }
     this.cue = null; // { id, kind }, a sound effect
@@ -234,6 +236,20 @@ class Engine {
     this.feel('happy', 8000);
     this.sound('commit');
     this.say('commit', true);
+  }
+
+  // A test or build run ended. kind: 'test' or 'build'
+  finished(kind, passed) {
+    this.asleep = false;
+    this.lastTyped = this.now();
+    this.feel(passed ? 'happy' : 'panic', 6000);
+    this.sound(passed ? 'pass' : 'fail');
+    const before = this.fails[kind];
+    this.fails[kind] = passed ? 0 : before + 1;
+    let line = kind + (passed ? 'Pass' : 'Fail');
+    if (passed && before >= STREAK) line = 'relief';
+    if (!passed && this.fails[kind] % STREAK === 0) line = 'streak'; // on the 3rd, 6th, 9th...
+    this.say(line, true);
   }
 
   // dirty: is there anything uncommitted in the repo?

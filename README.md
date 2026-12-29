@@ -31,6 +31,8 @@ Pasting a wall of code gives at most 10 XP. Nice try.
 | Theorem | MATLAB, R, Julia, LaTeX and friends |
 | Shadow | Everything else |
 
+Every form is grumpy in its own way. Iron barks orders, Coffee schedules meetings, Moss is disappointed in you.
+
 Each form has a second evolution. Finding those is your job: the **EvolDex** keeps track of all 14.
 
 If your project moves to another language, your Bud follows. Older code slowly counts for less.
@@ -39,6 +41,7 @@ If your project moves to another language, your Bud follows. Older code slowly c
 
 - **Errors:** it panics at five or more, and grudgingly approves when they are all gone.
 - **Commits:** it celebrates, and nags after an hour of uncommitted work.
+- **Tests and builds:** it has opinions when they pass, and more when they fail. Works with common commands in the terminal, and with test and build tasks.
 - **Big deletions:** it mourns your lines.
 - **Late nights:** it tells you to go to bed.
 - **Silence:** it falls asleep after five minutes.
@@ -66,7 +69,7 @@ Every folder raises its own Bud. The EvolDex is shared between all of them.
 
 ## Privacy
 
-EvolBud makes no network requests. It counts characters and never stores your code.
+EvolBud makes no network requests. It counts characters and never stores your code. In the terminal it only looks at the command and whether it worked, not the output.
 
 ## License
 

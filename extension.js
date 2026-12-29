@@ -2,6 +2,7 @@ const vscode = require('vscode');
 const crypto = require('crypto');
 const { Engine } = require('./src/engine');
 const { watchGit } = require('./src/git');
+const { watchTerminal } = require('./src/terminal');
 
 const KEY = 'evolbud.state';
 const DEX_KEY = 'evolbud.dex';
@@ -121,6 +122,7 @@ function activate(context) {
       onCommit: () => { engine.committed(); refresh(); },
       onDirty: (isDirty) => engine.gitChanged(isDirty)
     }),
+    watchTerminal(vscode, (kind, passed) => { engine.finished(kind, passed); refresh(); }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration('evolbud')) return;
       readSettings();

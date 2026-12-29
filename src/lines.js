@@ -38,6 +38,39 @@ module.exports = {
     "Okay, that was good. I won't say it again.",
     "Clean. It won't last five minutes, but still."
   ],
+  // Results of tests and builds in the terminal
+  testPass: [
+    'All green. Did you delete the hard ones?',
+    'They pass. I am as surprised as you are.',
+    'Fine. The tests like you. I still have doubts.'
+  ],
+  testFail: [
+    'The tests have spoken. They hate it.',
+    'Red. Run it again, maybe it changes its mind.',
+    'Failed. The test is right. You are not.'
+  ],
+  buildPass: [
+    'It builds. Now find out if it works.',
+    'Built. Took you long enough.',
+    'No explosions. I am almost disappointed.'
+  ],
+  buildFail: [
+    'It did not build. I did not blink.',
+    'Broken. Scroll up. No, further up.',
+    'The build fell over. I saw who pushed it.'
+  ],
+  // The third, sixth, ninth... failed run in a row
+  streak: [
+    'Again. I am starting to enjoy this.',
+    'Have you tried being better at this?',
+    'Same button, same result. Fascinating.'
+  ],
+  // A run passes after at least three failures
+  relief: [
+    'Finally. I had stopped believing.',
+    'It passed? Check if it ran at all.',
+    'That took a while. I counted.'
+  ],
   mourn: [
     'I liked those lines.',
     "All gone. You didn't even say goodbye.",
@@ -83,6 +116,17 @@ module.exports = {
         'At ease. That means you, not me.',
         'One pat. Regulation limit is two.'
       ],
+      testPass: ['All tests standing. At ease.', 'Tests passed. I expected nothing less.'],
+      testFail: ['Tests failed. Drop and give me twenty.', 'Man down! Test down! Fix it, soldier!'],
+      buildPass: ['Build complete. Ready for deployment.', 'Solid steel. It holds.'],
+      buildFail: ['Build failed. Back to boot camp.', 'The structure collapsed. Rebuild it.'],
+      streak: ['Again? Even the enemy feels sorry for you.', 'Same hill, same defeat. New plan, soldier.'],
+      relief: ['Victory! We lost many attempts today.', 'Objective taken. At last. Medals for no one.'],
+      mourn: ['Heavy losses. They served well.', 'Fifty lines down. I knew them all.'],
+      night: ['Night watch again? Report to bed.', 'A tired soldier writes tired pointers.'],
+      wake: ['I was not asleep. I was on guard.', 'Back at your post. You are late.'],
+      nag: ['Unsaved ground is lost ground. Commit!', 'One hour without a commit. Unacceptable.'],
+      change: ['New armor. Same attitude.', 'Reassigned to heavy metal. Good.'],
       sleep: ['Powering down. Guard the repo.', 'Lights out. That is an order.']
     },
     // A tired office worker, then the boss
@@ -98,6 +142,17 @@ module.exports = {
         'Fine. But this counts as my lunch break.',
         "Let's take this petting offline."
       ],
+      testPass: ['Tests are green. Update the slide deck.', 'All passed. Do not let the client get used to it.'],
+      testFail: ['Tests failed. This could have been an email.', "Let's call the red ones known issues."],
+      buildPass: ['Build finished. So is my shift.', 'It builds. Forward it to someone important.'],
+      buildFail: ['Build failed. Expect a meeting about this.', 'I need a coffee and a new build.'],
+      streak: ["Let's put this failure on the agenda. Again.", 'At this point it is a recurring meeting.'],
+      relief: ['It passed. Cancel the crisis meeting.', 'Finally. I had already blamed another team.'],
+      mourn: ["So we're downsizing.", 'Fifty lines laid off. No severance.'],
+      night: ['I am not paid overtime for this.', 'Nobody approved these hours.'],
+      wake: ['Sorry, I was on mute.', 'I was resting my eyes. Between meetings.'],
+      nag: ['Friendly reminder: commit your work.', 'As per my last nag: commit.'],
+      change: ['I was transferred to a new department.', 'New role. Same salary.'],
       sleep: ["I'm out of office. Email me. I won't read it.", 'Coffee break. A long one.']
     },
     // Needs attention, takes everything personally
@@ -113,6 +168,17 @@ module.exports = {
         'Rate this petting: one star. Would pet again.',
         'You only touch me when your build is running.'
       ],
+      testPass: ['All green! Share it! Tag me!', 'Passed! Did you see? Did you see my face?'],
+      testFail: ['Failed. And you did it right in front of me.', 'Tests are red. Are we in a fight?'],
+      buildPass: ['Build done! You can look at me again.', 'Finished! I counted every second without you.'],
+      buildFail: ['Build failed. Was it something I said?', 'You left me waiting for THIS?'],
+      streak: ['Failed again. I am blocking your number.', 'Is it me? Tell me it is not me.'],
+      relief: ['It passed! We should celebrate! Together!', 'Finally! I almost stopped talking to you!'],
+      mourn: ['You deleted them. Would you delete me too?', 'Fifty lines, gone. No goodbye message.'],
+      night: ['Up late? So you DO have time for me.', 'Turn on night mode. For me. I mean, for you.'],
+      wake: ['You are back! I mean... whatever.', 'Oh, NOW you remember me.'],
+      nag: ['No backup for an hour. I feel unsafe.', 'You commit to nothing. I noticed.'],
+      change: ['New phone, who is this?', 'I got an upgrade. Do you like it? Say yes.'],
       sleep: ['No taps in five minutes. I see how it is.', '1% battery. Not that you would care.']
     },
     // Hyperactive and out of patience
@@ -128,6 +194,17 @@ module.exports = {
         'Again! Again! Again! Okay, bored.',
         'Pet me or type! Pick one! Pick both!'
       ],
+      testPass: ['GREEN! ALL GREEN! Run them again!', 'Passed! Deploy it! It is Friday somewhere!'],
+      testFail: ['Red! Red! Change something! Anything!', 'Failed! Again! Faster this time!'],
+      buildPass: ['Built! Finally! I aged a whole second!', 'It builds! Quick, add a dependency!'],
+      buildFail: ['Boom! There goes the build!', 'Build burned down! Not me this time! I think!'],
+      streak: ['Nope! Nope! Nope! Try the opposite!', 'Still broken! I am losing sparks over here!'],
+      relief: ['YES! FINALLY! I was about to explode!', 'It passed! Nobody move! Nobody touch it!'],
+      mourn: ['Whoosh! Gone! That was fast!', 'You burned fifty lines without me?!'],
+      night: ['Sleep is for compiled languages!', 'It is late! Who cares! One more feature!'],
+      wake: ['WHAT! Where! I am up! I am up!', 'You are back! Go go go go!'],
+      nag: ['Commit! Commit! It is right there! Commit!', 'A whole hour! That is five frameworks ago!'],
+      change: ['New fuel! New me! Let us GO!', 'I switched stacks! Again! I love it!'],
       sleep: ["Bored bored bored bored... zzz.", 'You stopped. So I burned out.']
     },
     // Calm, wise and passive aggressive
@@ -143,6 +220,17 @@ module.exports = {
         'I was meditating. But sure, go ahead.',
         'Patience. I will enjoy this by spring.'
       ],
+      testPass: ['All green. My favorite color.', 'They pass. Water them now and then.'],
+      testFail: ['They fail. Did you read them, or just run them?', 'A red leaf. It is not even autumn.'],
+      buildPass: ['It grew well, considering the soil.', 'Built. Good things take time. So did this.'],
+      buildFail: ['It withered. You rushed it, did you not?', 'The roots are bad. I will say no more.'],
+      streak: ['You water the same dead plant again.', 'Perhaps the tree is trying to tell you something.'],
+      relief: ['See? Patience. And far too many attempts.', 'It blooms at last. I had made peace with it.'],
+      mourn: ['You cut fifty branches. I felt each one.', 'Pruning, you call it. I call it loss.'],
+      night: ['The owls are judging you. So am I.', 'Even the moss has closed its eyes.'],
+      wake: ['I was listening to the soil. Loudly.', 'You return. The silence was nice.'],
+      nag: ['A harvest left outside will rot. Commit.', 'One hour. I would never say I am worried.'],
+      change: ['New soil. I will adapt. I always do.', 'I have put down roots here. Do not move again.'],
       sleep: ['I rest. The bugs can wait. They always do.', 'Even forests sleep. You should try it.']
     },
     // A smug academic
@@ -158,6 +246,17 @@ module.exports = {
         'I assume this is for a study. It had better be.',
         'By induction, you will do this again.'
       ],
+      testPass: ['Passing tests prove nothing. But fine.', 'All cases hold. You did cover all cases?'],
+      testFail: ['Your hypothesis has been rejected. Again.', 'A counterexample! How delightful.'],
+      buildPass: ['It compiles. A necessary, not sufficient, step.', 'The construction is valid. Inelegant, but valid.'],
+      buildFail: ['The construction fails at step one. Classic.', 'I found the error. It is left as an exercise.'],
+      streak: ['Repeating it will not change the result.', 'A clear pattern emerges. The pattern is you.'],
+      relief: ['An outlier! Quick, publish it!', 'Correct, after exhausting all other options.'],
+      mourn: ['Fifty lines reduced to zero. Elegant.', 'You cancelled the wrong side of the equation.'],
+      night: ['Your IQ drops by one point per hour. Measured.', 'It is late. Your logic was gone hours ago.'],
+      wake: ['I was thinking with my eyes closed.', 'You interrupted a beautiful proof.'],
+      nag: ['Risk grows with time. Commit, or show your work.', 'An hour of unsaved work. A bold conjecture.'],
+      change: ['A change of variables. How refreshing.', 'I now exist in a different notation.'],
       sleep: ['Your activity converges to zero. So does mine.', 'I shall continue this proof in my dreams.']
     },
     // Mysterious, creepy and dramatic
@@ -173,6 +272,17 @@ module.exports = {
         'Now I know your fingerprints.',
         'Do that again and I will haunt a smaller file.'
       ],
+      testPass: ['They all passed. That worries me.', 'Green light. I prefer the dark.'],
+      testFail: ['The tests screamed. I was listening.', 'Red. The color of what comes next.'],
+      buildPass: ['It is built. It cannot be unbuilt.', 'It lives. What have you done?'],
+      buildFail: ['The ritual failed. Bring more dependencies.', 'It was not meant to be built.'],
+      streak: ['It fails. It has always failed. It will fail.', 'The curse grows stronger with each run.'],
+      relief: ['The curse is lifted. For tonight.', 'It passed. What did you trade for it?'],
+      mourn: ['They are with me now.', 'Nothing is deleted. It only moves to my side.'],
+      night: ['Ah. My favorite hour.', 'You are not alone at this hour. Hello.'],
+      wake: ['I was never asleep. I watched.', 'You have returned. They always return.'],
+      nag: ['Your work is unsaved. The dark is hungry.', 'An hour unwritten. Things vanish, you know.'],
+      change: ['I took a shape you cannot name.', 'Your old language is mine now. Leave it.'],
       sleep: ['I return to the void. Leave the light off.', 'I sleep. One eye stays open.']
     }
   },
