@@ -4,12 +4,12 @@ const { watchGit } = require('../src/git');
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-async function setup() {
+async function setup(HEAD = { name: 'main', commit: 'a' }) {
   let changed;
   const commits = {};
   const repo = {
     state: {
-      HEAD: { name: 'main', commit: 'a' }, workingTreeChanges: [], indexChanges: [],
+      HEAD, workingTreeChanges: [], indexChanges: [],
       onDidChange: (f) => { changed = f; return { dispose() {} }; }
     },
     getCommit: async (hash) => commits[hash]
@@ -21,7 +21,7 @@ async function setup() {
   watchGit(vscode, { onCommit: () => seen.commits++, onDirty: (d) => { seen.dirty = d; } });
   await settle();
   const move = async (hash, parent, { branch = 'main', date = new Date() } = {}) => {
-    commits[hash] = { parents: [parent], commitDate: date };
+    commits[hash] = { parents: parent ? [parent] : [], commitDate: date };
     repo.state.HEAD = { name: branch, commit: hash };
     changed();
     await settle();
@@ -33,6 +33,12 @@ test('sees a new commit once', async () => {
   const { seen, move, change } = await setup();
   await move('b', 'a');
   await change();
+  assert.equal(seen.commits, 1);
+});
+
+test('sees the first commit of a new repo', async () => {
+  const { seen, move } = await setup({ name: 'main' });
+  await move('a');
   assert.equal(seen.commits, 1);
 });
 

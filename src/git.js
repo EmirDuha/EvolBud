@@ -17,7 +17,9 @@ function watchGit(vscode, { onCommit, onDirty }) {
     const before = heads.get(repo);
     const now = { branch: head && head.name, commit: head && head.commit };
     heads.set(repo, now);
-    if (before && before.commit && now.commit && before.commit !== now.commit && before.branch === now.branch) {
+    // A new repo has a branch but no commit yet, so its first commit has no parent
+    const known = before && (before.commit || before.branch);
+    if (known && now.commit && before.commit !== now.commit && before.branch === now.branch) {
       // Pulls, resets and amends also move HEAD. A new commit sits right on top of the old one and is recent.
       try {
         const commit = await repo.getCommit(now.commit);
