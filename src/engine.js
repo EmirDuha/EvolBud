@@ -4,7 +4,10 @@ const CONFIG = require('./config');
 
 const SWITCH_RATIO = 1.25; // a new language must lead by 25% to change the form
 const FOOD_LIMIT = 6000; // past this all food is halved, so recent code counts more
-const MAX_XP_PER_CHANGE = 10; // stops XP farming by pasting
+// Pasted and generated code counts too, but far less than typing
+const FULL_XP = 10; // characters per change that count in full
+const BULK_RATE = 0.1; // what the rest is worth
+const MAX_XP_PER_CHANGE = 200;
 const PANIC_ERRORS = 5;
 const MOURN_LINES = 50;
 const MINUTE = 60 * 1000;
@@ -143,8 +146,8 @@ class Engine {
     this.flash = { mood, until: this.now() + ms };
   }
 
-  // inserted: characters added, removedLines: net lines removed
-  typed(languageId, inserted, removedLines) {
+  // inserted: characters added, removedLines: net lines removed, replaced: characters overwritten
+  typed(languageId, inserted, removedLines, replaced = 0) {
     const t = this.now();
     this.lastTyped = t;
     if (this.asleep) {
@@ -152,7 +155,9 @@ class Engine {
       this.say('wake', true);
     }
 
-    const gained = Math.min(inserted, MAX_XP_PER_CHANGE);
+    // Only real growth earns the bulk part, so reformatting a file is not a feast
+    const bulk = Math.max(0, inserted - replaced - FULL_XP);
+    const gained = Math.min(MAX_XP_PER_CHANGE, Math.min(inserted, FULL_XP) + Math.floor(bulk * BULK_RATE));
     if (gained > 0) {
       const family = familyOf(languageId);
       const before = this.level;

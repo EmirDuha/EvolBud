@@ -106,11 +106,13 @@ function activate(context) {
       if (!['file', 'untitled', 'vscode-remote'].includes(e.document.uri.scheme) || !e.contentChanges.length) return;
       let inserted = 0;
       let removed = 0;
+      let replaced = 0;
       for (const c of e.contentChanges) {
         inserted += c.text.length;
+        replaced += c.rangeLength;
         removed += c.range.end.line - c.range.start.line - (c.text.split('\n').length - 1);
       }
-      engine.typed(e.document.languageId, inserted, removed);
+      engine.typed(e.document.languageId, inserted, removed, replaced);
       dirty = true;
       refresh();
     }),

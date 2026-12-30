@@ -17,7 +17,7 @@ Open the **EvolBud** view in the Explorer and start typing. Every character is f
 | 15 | First evolution, based on the language you typed most |
 | 30 | Second evolution, and this one is permanent |
 
-Pasting a wall of code gives at most 10 XP. Nice try.
+Pasted and generated code counts too, but far less: at most 200 XP at a time. It can tell who did the typing.
 
 ## What it eats
 

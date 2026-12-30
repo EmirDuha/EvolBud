@@ -58,10 +58,17 @@ test('cheers on commit, nags after an hour of uncommitted work', () => {
   assert.equal(engine.dirtySince, null);
 });
 
-test('a big paste gives at most 10 XP', () => {
-  const { engine } = setup();
-  engine.typed('c', 100000, 0);
-  assert.equal(engine.state.xp, 10);
+test('big changes earn less per character, up to 200 XP', () => {
+  const gain = (inserted, replaced) => {
+    const { engine } = setup();
+    engine.typed('c', inserted, 0, replaced);
+    return engine.state.xp;
+  };
+  assert.equal(gain(1), 1);
+  assert.equal(gain(10), 10);
+  assert.equal(gain(110), 20);
+  assert.equal(gain(13000), 200);
+  assert.equal(gain(13000, 13000), 10); // reformatted, nothing new
 });
 
 test('panics on errors, cheers up when they are gone', () => {
