@@ -142,9 +142,18 @@
     listen(pet);
   }
 
+  // A touched egg wobbles by one of its own pixels. This never moves the layout.
+  function wobble() {
+    const p = canvas.clientWidth / grid;
+    const frames = [0, -p, p, -p, p, 0].map((x) => ({ transform: `translateX(${x}px)`, easing: 'step-end' }));
+    canvas.animate(frames, 450);
+  }
+
   window.addEventListener('message', ({ data }) => {
     const before = pet;
     pet = data;
+    const petted = before && pet.cue && pet.cue.kind === 'pet' && (!before.cue || before.cue.id !== pet.cue.id);
+    if (petted && pet.form === 'egg' && !still.matches) wobble();
     const changed = before && pet.form !== 'egg' && (before.form !== pet.form || before.mega !== pet.mega);
     $('level').textContent = `level ${pet.level}`;
     $('fill').style.width = `${pet.progress * 100}%`;
