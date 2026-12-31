@@ -15,8 +15,6 @@
   <a href="https://github.com/EmirDuha/EvolBud/issues">Report a bug</a>
 </p>
 
-<p align="center"><i>It does nothing useful. It just judges you.</i></p>
-
 ## Install
 
 Search for **EvolBud** in the Extensions view, get it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=EmirDuha.evolbud), or run:
