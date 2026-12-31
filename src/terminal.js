@@ -5,22 +5,47 @@
 const PREFIX = /^(?:&\s*|sudo\s+|time\s+|\w+=\S*\s+|npx\s+(?:--yes\s+|-y\s+)?|bunx\s+|(?:pnpm|yarn|npm)\s+exec\s+(?:--\s+)?|(?:poetry|uv|pipenv)\s+run\s+|bundle\s+exec\s+|(?:python[\d.]*|py)\s+(?:-[\d.]+\s+)?-m\s+)/i;
 
 const TEST = [
-  /^(npm|pnpm|yarn|bun)\s+(run\s+)?(t|test)(:\S+)?(\s|$)/,
+  /^(npm|pnpm|yarn|bun)\s+(run\s+)?(t|test)([:-]\S+)?(\s|$)/,
   /^(jest|vitest|mocha|ava|pytest|unittest|tox|nox|ctest|rspec|phpunit)(\s|$)/,
   /^node\s+(\S+\s+)*--test(\s|$)/,
   /^(playwright|cargo|go|dotnet|swift|flutter|dart|zig|deno|mix|rails|sbt)\s+test(\s|$)/,
   /^(cargo\s+nextest\s+run|cypress\s+run|zig\s+build\s+test|r\s+cmd\s+check)(\s|$)/,
-  /^(mvnw?|gradlew?|make|rake|xcodebuild)\s+(\S+\s+)*(test|check|verify|spec)(\s|$)/
+  /^(mvnw?|gradlew?|make|rake|xcodebuild)\s+(\S+\s+)*(test|check|verify|spec)(\s|$)/,
+  /^((python[\d.]*|py|php)\s+)?(\S*[\\/])?(manage\.py|artisan)\s+test(\s|$)/,
+  /^((bash|sh|zsh|python[\d.]*|py)\s+)?(\S*[\\/])?(run[_-]?tests?(\.\w+)?|tests?\.sh)(\s|$)/
 ];
 const BUILD = [
-  /^(npm|pnpm|yarn|bun)\s+(run\s+)?(build|compile)(:\S+)?(\s|$)/,
+  /^(npm|pnpm|yarn|bun)\s+(run\s+)?(build|compile)([:-]\S+)?(\s|$)/,
   /^(tsc|webpack|rollup|esbuild|msbuild|ninja|gcc|g\+\+|cc|c\+\+|clang|clang\+\+|cl|rustc|javac|kotlinc|csc|latexmk|pdflatex|xelatex|lualatex)(\s|$)/,
   /^(cargo|go|dotnet|swift|flutter|zig|vite|next|ng|docker)\s+build(\s|$)/,
   /^cmake\s+--build(\s|$)/,
   /^(mvnw?|gradlew?|sbt)\s+(\S+\s+)*(build|assemble|compile|package|install)(\s|$)/,
-  /^make(\s+(-c\s+\S+|-\S+|\d+|all|build|\w+=\S*))*$/ // but not "make clean" and such
+  /^make(\s+(-c\s+\S+|-\S+|\d+|all|build|\w+=\S*))*$/, // but not "make clean" and such
+  /^((bash|sh|zsh)\s+)?(\S*[\\/])?build\.sh(\s|$)/
 ];
-const IGNORE = /\s(--watch\S*|-w|--version|--help)(\s|$)/; // no real result to talk about
+// No real result to talk about
+const IGNORE = /(\s--watch\S*|[:-]watch|\s--version|\s--help)(\s|$)/;
+// -w means watch for these, but workspace for npm and "no warnings" for compilers
+const WATCH = /^(tsc|rollup|webpack|vite|vitest|mocha|ava|(npm|pnpm|yarn|bun)\s+(run\s+)?[^-\s]\S*\s(.*\s)?--)\s(.*\s)?-w(\s|$)/;
+const WATCH_SCRIPT = /^(pnpm|yarn|bun)\s+(run\s+)?[^-\s]\S*\s(.*\s)?-w(\s|$)/;
+
+// "npm --prefix app run -w web test" -> "npm run test"
+const TAKES_VALUE = /^(-w|--workspace|--prefix|-c|--dir|--cwd|--filter|-f|--loglevel)$/;
+function plainScript(text) {
+  if (!/^(npm|pnpm|yarn|bun)\s/.test(text)) return text;
+  const [tool, ...rest] = text.match(/"[^"]*"|'[^']*'|\S+/g);
+  const skipOptions = () => {
+    while (rest.length && (rest[0].startsWith('-') || (tool === 'yarn' && rest[0] === 'workspace'))) {
+      const option = rest.shift();
+      const alone = tool === 'pnpm' && option === '-w'; // "in the workspace root"
+      if (option === 'workspace' || (TAKES_VALUE.test(option) && !alone)) rest.shift();
+    }
+  };
+  skipOptions();
+  const run = rest[0] === 'run' ? [rest.shift()] : [];
+  skipOptions();
+  return [tool, ...run, ...rest].join(' ');
+}
 
 function kindOf(command) {
   let text = command.trim();
@@ -33,6 +58,8 @@ function kindOf(command) {
     (a || b || c).replace(/^.*[\\/]/, '').replace(/\.(exe|cmd|bat|ps1)$/i, '')).toLowerCase();
   text = text.replace(/^(?:python[\d.]*|py)\s+(?:-[\d.]+\s+)?-m\s+/, '');
   if (IGNORE.test(text)) return null;
+  text = plainScript(text).replace(/^cargo\s+\+\S+/, 'cargo'); // cargo +nightly test
+  if (WATCH.test(text) || WATCH_SCRIPT.test(text)) return null;
   if (TEST.some((r) => r.test(text))) return 'test';
   if (BUILD.some((r) => r.test(text))) return 'build';
   return null;

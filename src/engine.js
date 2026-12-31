@@ -12,6 +12,7 @@ const PANIC_ERRORS = 5;
 const MOURN_LINES = 50;
 const MINUTE = 60 * 1000;
 const SLEEP_AFTER = 5 * MINUTE;
+const SPEECH_TIME = 7 * 1000; // a line older than this is not shown again when the panel reopens
 const TALK_COOLDOWN = 20 * 1000;
 const NIGHT_COOLDOWN = 30 * MINUTE;
 const IDLE_TALK_EVERY = 4 * MINUTE;
@@ -303,7 +304,7 @@ class Engine {
       mood: this.mood,
       errors: this.errors,
       progress: Math.min(1, (xp - from) / (to - from)),
-      speech: this.speech,
+      speech: this.now() - this.lastTalk < SPEECH_TIME ? this.speech : null,
       cue: this.cue
     };
   }

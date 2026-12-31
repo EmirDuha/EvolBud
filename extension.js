@@ -8,6 +8,13 @@ const KEY = 'evolbud.state';
 const DEX_KEY = 'evolbud.dex';
 const FACES = { calm: '(-_-)', happy: '(^_^)', panic: '(O_O)', sleepy: '(u_u)', sad: '(;_;)' };
 
+// Real files and notebook cells. Output panels and Git views are documents too, but nobody types there.
+const SCHEMES = ['file', 'untitled', 'vscode-remote', 'vscode-notebook-cell'];
+
+// An open log file grows on its own, and that is not writing code
+const isFood = ({ uri, languageId }) =>
+  SCHEMES.includes(uri.scheme) && languageId !== 'log' && !/\.log$/i.test(uri.path);
+
 let flush = () => {};
 
 function activate(context) {
@@ -103,7 +110,7 @@ function activate(context) {
     status,
     vscode.window.registerWebviewViewProvider('evolbud.view', provider),
     vscode.workspace.onDidChangeTextDocument((e) => {
-      if (!['file', 'untitled', 'vscode-remote'].includes(e.document.uri.scheme) || !e.contentChanges.length) return;
+      if (!isFood(e.document) || !e.contentChanges.length) return;
       let inserted = 0;
       let removed = 0;
       let replaced = 0;

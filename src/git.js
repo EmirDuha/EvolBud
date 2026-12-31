@@ -5,6 +5,7 @@ function watchGit(vscode, { onCommit, onDirty }) {
   const disposables = [];
   const heads = new Map(); // repo -> { branch, commit }
   let api;
+  let waiting;
   let disposed = false;
 
   const reportDirty = () => {
@@ -39,9 +40,13 @@ function watchGit(vscode, { onCommit, onDirty }) {
 
   const start = async () => {
     const extension = vscode.extensions.getExtension('vscode.git');
-    if (!extension) return;
+    if (!extension) {
+      // Restricted Mode turns Git off. It shows up once the folder is trusted.
+      waiting = waiting || vscode.extensions.onDidChange(() => { if (!api) start().catch(() => {}); });
+      return;
+    }
     const git = await extension.activate();
-    if (disposed) return;
+    if (disposed || api) return;
     api = git.getAPI(1); // throws when Git is turned off in settings
     api.repositories.forEach(watch);
     disposables.push(
@@ -54,6 +59,7 @@ function watchGit(vscode, { onCommit, onDirty }) {
   return {
     dispose() {
       disposed = true;
+      if (waiting) waiting.dispose();
       disposables.forEach((d) => d.dispose());
     }
   };

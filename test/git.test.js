@@ -62,3 +62,27 @@ test('stays quiet when Git is missing', async () => {
   watchGit({ extensions: { getExtension: () => undefined } }, {}).dispose();
   await settle();
 });
+
+test('starts once Git appears, as when a restricted folder gets trusted', async () => {
+  let git;
+  let appeared;
+  let stopped = false;
+  let dirty = null;
+  const event = () => ({ dispose() {} });
+  const api = { repositories: [], onDidOpenRepository: event, onDidCloseRepository: event };
+  const repo = { state: { workingTreeChanges: [{}], indexChanges: [], onDidChange: event } };
+  const watcher = watchGit({
+    extensions: {
+      getExtension: () => git,
+      onDidChange: (f) => { appeared = f; return { dispose() { stopped = true; } }; }
+    }
+  }, { onDirty: (d) => { dirty = d; } });
+  await settle();
+  api.repositories.push(repo);
+  git = { activate: async () => ({ getAPI: () => api }) };
+  appeared();
+  await settle();
+  assert.equal(dirty, true);
+  watcher.dispose();
+  assert.ok(stopped);
+});

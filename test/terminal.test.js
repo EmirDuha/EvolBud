@@ -9,17 +9,24 @@ const all = (kind, passed, commands) => {
 test('knows test commands', () => all('test', true, [
   'npm test', 'npm t', 'npm run test:unit', 'yarn test', 'node --test', 'npx jest src', 'npx vitest run',
   'pytest -q', 'python -m pytest', 'py -3.12 -m unittest', '& "C:\\My Tools\\python.exe" -m pytest',
-  'cargo test', 'go test ./...', 'dotnet test', './gradlew clean test', '.\\mvnw.cmd -q test', 'make test', 'CI=1 npm test'
+  'cargo test', 'go test ./...', 'dotnet test', './gradlew clean test', '.\\mvnw.cmd -q test', 'make test', 'CI=1 npm test',
+  'npm test -w packages/app', 'npm -w packages/app test', 'npm run -w web test', 'npm run test-unit', 'npm --prefix app test',
+  'npm --prefix "my app" test', 'pnpm -w test', 'pnpm --filter web test', 'pnpm -r test', 'yarn workspace app test',
+  'cargo +nightly test', 'python manage.py test', 'py -3 -m pytest', './manage.py test shop', 'php artisan test',
+  './run_tests.sh', 'bash scripts/run-tests.sh', '.\\run_tests.ps1', 'python run_tests.py', './test.sh', 'npx jest -w 4'
 ]));
 
 test('knows build commands', () => all('build', true, [
   'npm run build', 'pnpm build', 'npx tsc -p .', 'cargo build --release', 'go build', 'dotnet build', 'make', 'make -j8 all',
-  'cmake --build build', 'g++ main.cpp -o main', 'gradlew.bat assemble', 'mvn package', 'javac Main.java', 'pdflatex paper.tex'
+  'cmake --build build', 'g++ main.cpp -o main', 'gradlew.bat assemble', 'mvn package', 'javac Main.java', 'pdflatex paper.tex',
+  'gcc -w main.c', 'npm run build -w web', 'npm run build-docs', 'pnpm -w build', './build.sh', 'cargo +nightly build'
 ]));
 
 test('leaves everything else alone', () => all(null, true, [
   '', 'ls', 'git commit -m "npm test"', 'echo npm test', 'npm install', 'npm start', 'make clean', 'cat test.txt',
-  'npx jest --watch', 'tsc -w', 'tsc --version', 'npm run testdata', 'go run .', 'cd build'
+  'npx jest --watch', 'tsc -w', 'tsc --version', 'npm run testdata', 'go run .', 'cd build',
+  'npm run test:watch', 'npm run build-watch', 'npm test -- -w', 'yarn test -w', 'pnpm build -w', 'npx vitest -w', 'vite build -w',
+  'npm -w build install', 'npm -w test', 'npm', 'npm --version', 'test -f a.txt', 'python manage.py migrate', 'cat run_tests.sh', 'vim build.sh'
 ]));
 
 test('reads chained commands without guessing', () => {

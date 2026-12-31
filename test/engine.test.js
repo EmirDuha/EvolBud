@@ -328,3 +328,12 @@ test('every line fits the speech bubble', () => {
 test('unknown languages go to shadow', () => {
   assert.equal(familyOf('brainfuck'), 'shadow');
 });
+
+test('an old line is not shown again when the panel reopens', () => {
+  const { engine, clock } = setup();
+  engine.petted();
+  clock.t += 6000;
+  assert.ok(engine.view().speech);
+  clock.t += 1000;
+  assert.equal(engine.view().speech, null);
+});
