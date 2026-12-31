@@ -3,7 +3,7 @@
   "displayName": "EvolBud",
   "description": "A grumpy pet that feeds on your code and evolves with the language you use.",
   "version": "0.4.0",
-  "publisher": "emirduha",
+  "publisher": "EmirDuha",
   "license": "MIT",
   "icon": "media/icon.png",
   "repository": { "type": "git", "url": "https://github.com/EmirDuha/EvolBud.git" },
