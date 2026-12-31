@@ -14,8 +14,8 @@ Open the **EvolBud** view in the Explorer and start typing. Every character is f
 | --- | --- |
 | 1 | An egg |
 | 5 | It hatches into Bud |
-| 15 | First evolution, based on the language you typed most |
-| 30 | Second evolution, and this one is permanent |
+| 10 | First evolution, based on the language you typed most |
+| 25 | Second evolution, and this one is permanent |
 
 Pasted and generated code counts too, but far less: at most 200 XP at a time. It can tell who did the typing.
 
