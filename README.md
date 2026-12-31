@@ -1,14 +1,35 @@
-# EvolBud
+<h1 align="center">EvolBud</h1>
 
-A grumpy pixel creature that lives in VS Code. It feeds on your code and evolves with the language you use most.
+<p align="center">
+  A grumpy pixel creature that lives in VS Code.<br>
+  It feeds on your code and evolves with the language you use most.
+</p>
 
-![EvolBud growing from an egg to its second evolution](docs/demo.gif)
+<p align="center">
+  <img src="docs/demo.gif" alt="EvolBud growing from an egg to its second evolution" width="320">
+</p>
 
-It does nothing useful. It just judges you.
+<p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=EmirDuha.evolbud"><b>Install from the Marketplace</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/EmirDuha/EvolBud/issues">Report a bug</a>
+</p>
+
+<p align="center"><i>It does nothing useful. It just judges you.</i></p>
+
+## Install
+
+Search for **EvolBud** in the Extensions view, get it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=EmirDuha.evolbud), or run:
+
+```
+code --install-extension EmirDuha.evolbud
+```
+
+Then open the **EvolBud** view in the Explorer. There is an egg waiting for you.
 
 ## How it grows
 
-Open the **EvolBud** view in the Explorer and start typing. Every character is food.
+Just start typing. Every character is food.
 
 | Level | What happens |
 | --- | --- |
@@ -21,15 +42,15 @@ Pasted and generated code counts too, but far less: at most 200 XP at a time. It
 
 ## What it eats
 
-| Form | Food |
-| --- | --- |
-| Iron | C, C++, Rust, Go, Zig |
-| Coffee | Java, C#, Visual Basic, Scala, Groovy |
-| Charge | Kotlin, Swift, Dart |
-| Spark | JavaScript, TypeScript, HTML, CSS, Vue, Svelte |
-| Moss | Python, Jupyter, Ruby |
-| Theorem | MATLAB, R, Julia, LaTeX and friends |
-| Shadow | Everything else |
+| | Form | Food |
+| :---: | --- | --- |
+| <img src="docs/forms/iron.png" width="48" alt="Iron"> | **Iron** | C, C++, Rust, Go, Zig |
+| <img src="docs/forms/coffee.png" width="48" alt="Coffee"> | **Coffee** | Java, C#, Visual Basic, Scala, Groovy |
+| <img src="docs/forms/charge.png" width="48" alt="Charge"> | **Charge** | Kotlin, Swift, Dart |
+| <img src="docs/forms/spark.png" width="48" alt="Spark"> | **Spark** | JavaScript, TypeScript, HTML, CSS, Vue, Svelte |
+| <img src="docs/forms/moss.png" width="48" alt="Moss"> | **Moss** | Python, Jupyter, Ruby |
+| <img src="docs/forms/theorem.png" width="48" alt="Theorem"> | **Theorem** | MATLAB, R, Julia, LaTeX and friends |
+| <img src="docs/forms/shadow.png" width="48" alt="Shadow"> | **Shadow** | Everything else |
 
 Every form is grumpy in its own way. Iron barks orders, Coffee schedules meetings, Moss is disappointed in you.
 
@@ -70,6 +91,10 @@ Every folder raises its own Bud. The EvolDex is shared between all of them.
 ## Privacy
 
 EvolBud makes no network requests. It counts characters and never stores your code. In the terminal it only looks at the command and whether it worked, not the output.
+
+## Feedback
+
+Found a bug, or have a line Bud should say? [Open an issue](https://github.com/EmirDuha/EvolBud/issues). If Bud insulted you in a way you enjoyed, a [review](https://marketplace.visualstudio.com/items?itemName=EmirDuha.evolbud&ssr=false#review-details) is welcome too.
 
 ## License
 
